@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OSINT Data Management System - Multi-Domain</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        /* ─── RESET & BASE ─── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            background: #f0f4f8;
+            color: #1a2332;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* ─── HEADER ─── */
+        .header {
+            background: linear-gradient(135deg, #0f1a2e 0%, #1e3a5f 100%);
+            padding: 20px 32px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header-left i {
+            font-size: 28px;
+            color: #5dade2;
+        }
+        .header-left h1 {
+            color: #fff;
+            font-weight: 600;
+            font-size: 20px;
+            letter-spacing: 0.3px;
+        }
+        .header-left span {
+            color: #8ab9e8;
+            font-weight: 300;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .header-badge {
+            background: rgba(255, 255, 255, 0.10);
+            color: #fff;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-badge i {
+            color: #5dade2;
+        }
+        .header-badge .count {
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* ─── DOMAIN SELECTOR ─── */
+        .domain-section {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: 1px solid #e9edf2;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px;
+        }
+        .domain-section label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #1a2332;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .domain-section label i {
+            color: #1e3a5f;
+        }
+        .domain-select-wrapper {
+            display: flex;
+            gap: 8px;
+            flex: 1;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .domain-select-wrapper select {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid #d0d7e2;
+            background: #fff;
+            font-size: 14px;
+            min-width: 200px;
+            cursor: pointer;
+            outline: none;
+            flex: 1;
+        }
+        .domain-select-wrapper select:focus {
+            border-color: #1e3a5f;
+            box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+        }
+        .domain-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: #1e3a5f;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #0f1a2e;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .btn-success {
+            background: #27ae60;
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: #1e8449;
+        }
+        .btn-danger {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        .btn-warning {
+            background: #f39c12;
+            color: #fff;
+        }
+        .btn-warning:hover {
+            background: #d68910;
+        }
+        .btn-outline {
+            background: transparent;
+            color: #4a5a6e;
+            border: 1px solid #d0d7e2;
+        }
+        .btn-outline:hover {
+            background: #f0f4f8;
+        }
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+        .btn-xs {
+            padding: 2px 8px;
+            font-size: 11px;
+        }
+
+        /* ─── STATS BAR ─── */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #fff;
+            padding: 14px 18px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .stat-card i {
+            font-size: 22px;
+            color: #1e3a5f;
+            opacity: 0.6;
+        }
+        .stat-card .stat-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .stat-card .stat-label {
+            font-size: 11px;
+            color: #7a8a9e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat-card .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f1a2e;
+        }
+
+        /* ─── UPLOAD SECTION ─── */
+        .upload-section {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: 1px solid #e9edf2;
+        }
+        .upload-section .upload-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .upload-section .upload-header h3 {
+            font-weight: 600;
+            font-size: 15px;
+            color: #1a2332;
+        }
+        .upload-section .upload-header h3 i {
+            color: #1e3a5f;
+            margin-right: 8px;
+        }
+        .upload-section .upload-header .file-format {
+            font-size: 12px;
+            color: #7a8a9e;
+            background: #f0f4f8;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .upload-zone {
+            border: 2px dashed #d0d7e2;
+            border-radius: 12px;
+            padding: 28px 20px;
+            text-align: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            background: #fafbfc;
+        }
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: #1e3a5f;
+            background: #f0f7ff;
+        }
+        .upload-zone i {
+            font-size: 36px;
+            color: #8ab9e8;
+            margin-bottom: 10px;
+        }
+        .upload-zone p {
+            color: #4a5a6e;
+            font-size: 14px;
+        }
+        .upload-zone .browse-link {
+            color: #1e3a5f;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .upload-zone .supported {
+            font-size: 12px;
+            color: #8a9aae;
+            margin-top: 6px;
+        }
+        #fileInput {
+            display: none;
+        }
+
+        .upload-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .upload-actions .file-name {
+            font-size: 13px;
+            color: #2a3a4e;
+            background: #f0f4f8;
+            padding: 6px 14px;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 150px;
+        }
+        .upload-actions .file-name i {
+            margin-right: 8px;
+            color: #27ae60;
+        }
+
+        /* ─── TOAST ─── */
+        .toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: #1a2332;
+            color: #fff;
+            padding: 14px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            z-index: 9999;
+            max-width: 420px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+        }
+        .toast.show {
+            display: flex;
+        }
+        .toast.success { border-left: 4px solid #27ae60; }
+        .toast.error { border-left: 4px solid #e74c3c; }
+        .toast.warning { border-left: 4px solid #f39c12; }
+        .toast i { font-size: 18px; }
+        .toast .toast-close {
+            margin-left: auto;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        .toast .toast-close:hover { opacity: 1; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ─── TABLE TOOLBAR ─── */
+        .table-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .table-toolbar .search-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #fff;
+            padding: 4px 16px 4px 12px;
+            border-radius: 10px;
+            border: 1px solid #d0d7e2;
+            flex: 1;
+            min-width: 200px;
+            max-width: 400px;
+        }
+        .table-toolbar .search-wrapper i {
+            color: #8a9aae;
+            font-size: 14px;
+        }
+        .table-toolbar .search-wrapper input {
+            border: none;
+            outline: none;
+            padding: 8px 0;
+            width: 100%;
+            font-size: 14px;
+            background: transparent;
+        }
+        .table-toolbar .search-wrapper input::placeholder {
+            color: #b0bccd;
+        }
+        .table-toolbar .table-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* ─── TABLE ─── */
+        .table-wrapper {
+            background: #fff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: 1px solid #e9edf2;
+        }
+        .table-scroll {
+            overflow-x: auto;
+            padding: 0 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 600px;
+        }
+        thead {
+            background: #f7f9fc;
+            border-bottom: 2px solid #e9edf2;
+        }
+        th {
+            text-align: left;
+            padding: 10px 14px;
+            font-weight: 600;
+            color: #3a4a5e;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            background: #f7f9fc;
+            z-index: 10;
+        }
+        th .sort-icon {
+            margin-left: 4px;
+            opacity: 0.3;
+            cursor: pointer;
+        }
+        th .sort-icon.active {
+            opacity: 1;
+            color: #1e3a5f;
+        }
+        td {
+            padding: 8px 14px;
+            border-bottom: 1px solid #f0f4f8;
+            vertical-align: middle;
+            word-break: break-word;
+        }
+        tr:hover td {
+            background: #fafbfc;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .cell-url {
+            color: #1e3a5f;
+            font-weight: 500;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+        }
+        .cell-url:hover {
+            white-space: normal;
+            overflow: visible;
+        }
+        .cell-username {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            background: #f0f4f8;
+            padding: 2px 10px;
+            border-radius: 6px;
+            display: inline-block;
+            max-width: 160px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .cell-password {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            background: #fef9e7;
+            padding: 2px 10px;
+            border-radius: 6px;
+            display: inline-block;
+            max-width: 160px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #7d6608;
+        }
+        .cell-password.revealed {
+            white-space: normal;
+            overflow: visible;
+            max-width: 280px;
+        }
+        .cell-date {
+            font-size: 12px;
+            color: #5a6a7e;
+            white-space: nowrap;
+        }
+        .cell-index {
+            color: #8a9aae;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .row-duplicate {
+            background: #fef9e7 !important;
+            border-left: 3px solid #f39c12;
+        }
+        .row-duplicate td:first-child {
+            border-left: 3px solid #f39c12;
+            padding-left: 11px;
+        }
+        .row-new {
+            background: #eafaf1 !important;
+            border-left: 3px solid #27ae60;
+        }
+        .row-new td:first-child {
+            border-left: 3px solid #27ae60;
+            padding-left: 11px;
+        }
+        .row-existing {
+            background: #f4f6f9 !important;
+            opacity: 0.7;
+        }
+
+        .badge-status {
+            font-size: 10px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .badge-status.new {
+            background: #d5f5e3;
+            color: #1a7a42;
+        }
+        .badge-status.duplicate {
+            background: #fdebd0;
+            color: #a04000;
+        }
+        .badge-status.existing {
+            background: #eaecee;
+            color: #5a6a7e;
+        }
+
+        /* ─── PAGINATION ─── */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 14px 20px;
+            border-top: 1px solid #e9edf2;
+            background: #fafbfc;
+        }
+        .pagination .info {
+            font-size: 13px;
+            color: #5a6a7e;
+        }
+        .pagination .info strong {
+            color: #1a2332;
+        }
+        .pagination .controls {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .pagination .controls button {
+            padding: 5px 10px;
+            min-width: 32px;
+            border: 1px solid #d0d7e2;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pagination .controls button:hover:not(:disabled) {
+            background: #f0f4f8;
+            border-color: #1e3a5f;
+        }
+        .pagination .controls button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .pagination .controls button.active {
+            background: #1e3a5f;
+            color: #fff;
+            border-color: #1e3a5f;
+        }
+
+        /* ─── EMPTY STATE ─── */
+        .empty-state {
+            padding: 40px 20px;
+            text-align: center;
+            color: #8a9aae;
+        }
+        .empty-state i {
+            font-size: 40px;
+            opacity: 0.3;
+            margin-bottom: 14px;
+        }
+        .empty-state h4 {
+            color: #3a4a5e;
+            margin-bottom: 6px;
+        }
+
+        /* ─── MODAL ─── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: #fff;
+            border-radius: 16px;
+            padding: 28px 32px;
+            max-width: 480px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: modalIn 0.3s ease;
+        }
+        @keyframes modalIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal h3 {
+            margin-bottom: 16px;
+            font-size: 18px;
+            color: #1a2332;
+        }
+        .modal label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: #3a4a5e;
+        }
+        .modal input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #d0d7e2;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 16px;
+            outline: none;
+        }
+        .modal input:focus {
+            border-color: #1e3a5f;
+            box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+        }
+        .modal .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 768px) {
+            body { padding: 12px; }
+            .header { padding: 14px 18px; }
+            .header-left h1 { font-size: 16px; }
+            .domain-section { padding: 14px 16px; }
+            .domain-select-wrapper select { min-width: 140px; }
+            .upload-section { padding: 14px 16px; }
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+            .table-toolbar { flex-direction: column; align-items: stretch; }
+            .table-toolbar .search-wrapper { max-width: 100%; }
+            .pagination { flex-direction: column; align-items: stretch; text-align: center; }
+            .pagination .controls { justify-content: center; flex-wrap: wrap; }
+            .upload-actions { flex-direction: column; align-items: stretch; }
+            .modal { padding: 20px; }
+        }
+        @media (max-width: 480px) {
+            .header-left span { display: none; }
+            .stat-card { padding: 10px 14px; }
+            .stat-card .stat-value { font-size: 17px; }
+            .domain-section { flex-direction: column; align-items: stretch; }
+            .domain-actions { justify-content: stretch; }
+            .domain-actions .btn { flex: 1; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- ─── HEADER ─── -->
+    <header class="header">
+        <div class="header-left">
+            <i class="fas fa-database"></i>
+            <h1>OSINT Data Manager <span>Multi-Domain</span></h1>
+        </div>
+        <div class="header-badge">
+            <i class="fas fa-shield-alt"></i>
+            <span>Records: <span class="count" id="totalCount">0</span></span>
+        </div>
+    </header>
+
+    <!-- ─── DOMAIN SELECTOR ─── -->
+    <section class="domain-section">
+        <label><i class="fas fa-globe"></i> Domain:</label>
+        <div class="domain-select-wrapper">
+            <select id="domainSelect">
+                <!-- populated by JS -->
+            </select>
+            <div class="domain-actions">
+                <button class="btn btn-success btn-sm" id="addDomainBtn"><i class="fas fa-plus"></i> Add</button>
+                <button class="btn btn-danger btn-sm" id="deleteDomainBtn"><i class="fas fa-trash"></i> Delete</button>
+                <button class="btn btn-warning btn-sm" id="renameDomainBtn"><i class="fas fa-pen"></i> Rename</button>
+            </div>
+        </div>
+        <span style="font-size:12px;color:#8a9aae;margin-left:auto;" id="domainStatus">Loaded</span>
+    </section>
+
+    <!-- ─── STATS BAR ─── -->
+    <div class="stats-bar">
+        <div class="stat-card">
+            <i class="fas fa-list-ul"></i>
+            <div class="stat-info">
+                <span class="stat-label">Total Records</span>
+                <span class="stat-value" id="statTotal">0</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-fingerprint"></i>
+            <div class="stat-info">
+                <span class="stat-label">Unique URLs</span>
+                <span class="stat-value" id="statUrls">0</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-users"></i>
+            <div class="stat-info">
+                <span class="stat-label">Unique Usernames</span>
+                <span class="stat-value" id="statUsers">0</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-clock"></i>
+            <div class="stat-info">
+                <span class="stat-label">Latest Entry</span>
+                <span class="stat-value" id="statLatest" style="font-size:13px;">—</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── UPLOAD SECTION ─── -->
+    <section class="upload-section">
+        <div class="upload-header">
+            <h3><i class="fas fa-upload"></i> Import Data for <span id="uploadDomainLabel">current domain</span></h3>
+            <span class="file-format"><i class="fas fa-file"></i> .xlsx, .xls, .csv only</span>
+        </div>
+
+        <div class="upload-zone" id="uploadZone">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p>Drag & drop your Excel or CSV file here, or <span class="browse-link" id="browseLink">browse</span></p>
+            <p class="supported">Supports .xlsx, .xls, and .csv &bull; Max 10MB</p>
+        </div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+
+        <div class="upload-actions">
+            <span class="file-name" id="fileNameDisplay"><i class="fas fa-file"></i> No file selected</span>
+            <button class="btn btn-primary" id="uploadBtn" disabled>
+                <i class="fas fa-upload"></i> Upload &amp; Merge
+            </button>
+            <button class="btn btn-outline" id="clearDataBtn">
+                <i class="fas fa-trash-alt"></i> Clear Domain Data
+            </button>
+            <button class="btn btn-success" id="exportBtn">
+                <i class="fas fa-download"></i> Export CSV
+            </button>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#8a9aae;">
+            <i class="fas fa-info-circle"></i> 
+            <strong>Duplicate detection:</strong> URL + USERNAME &bull; Newer ADDED_AT overrides older.
+            <strong>Data is saved permanently</strong> in your browser.
+        </div>
+    </section>
+
+    <!-- ─── TABLE TOOLBAR ─── -->
+    <div class="table-toolbar">
+        <div class="search-wrapper">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search URL, username, or password..." />
+        </div>
+        <div class="table-actions">
+            <button class="btn btn-outline btn-sm" id="showAllBtn"><i class="fas fa-list"></i> All</button>
+            <button class="btn btn-outline btn-sm" id="showNewBtn" style="border-color:#27ae60;color:#27ae60;">
+                <i class="fas fa-plus-circle"></i> New
+            </button>
+            <button class="btn btn-outline btn-sm" id="showDuplicateBtn" style="border-color:#f39c12;color:#f39c12;">
+                <i class="fas fa-copy"></i> Duplicates
+            </button>
+            <button class="btn btn-outline btn-sm" id="togglePasswords">
+                <i class="fas fa-eye"></i> Show Passwords
+            </button>
+        </div>
+    </div>
+
+    <!-- ─── TABLE ─── -->
+    <div class="table-wrapper">
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:36px;">#</th>
+                        <th>URL <span class="sort-icon" data-sort="url">⇅</span></th>
+                        <th>Username <span class="sort-icon" data-sort="username">⇅</span></th>
+                        <th>Password <span class="sort-icon" data-sort="password">⇅</span></th>
+                        <th style="min-width:130px;">Added At <span class="sort-icon" data-sort="added">⇅</span></th>
+                        <th style="width:76px;">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- rows rendered by JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ─── PAGINATION ─── -->
+        <div class="pagination">
+            <div class="info">
+                Showing <strong id="pageStart">0</strong>–<strong id="pageEnd">0</strong> 
+                of <strong id="totalRecords">0</strong>
+            </div>
+            <div class="controls" id="paginationControls">
+                <!-- rendered by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── MODALS ─── -->
+    <div class="modal-overlay" id="addDomainModal">
+        <div class="modal">
+            <h3><i class="fas fa-plus-circle" style="color:#27ae60;"></i> Add New Domain</h3>
+            <label for="newDomainName">Domain Name:</label>
+            <input type="text" id="newDomainName" placeholder="e.g., example.com" />
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="cancelAddDomain">Cancel</button>
+                <button class="btn btn-success" id="confirmAddDomain">Add Domain</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="renameDomainModal">
+        <div class="modal">
+            <h3><i class="fas fa-pen" style="color:#f39c12;"></i> Rename Domain</h3>
+            <label for="renameDomainName">New Domain Name:</label>
+            <input type="text" id="renameDomainName" placeholder="Enter new name" />
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="cancelRenameDomain">Cancel</button>
+                <button class="btn btn-warning" id="confirmRenameDomain">Rename</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── TOAST ─── -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle" id="toastIcon"></i>
+        <span id="toastMessage">Message</span>
+        <span class="toast-close" id="toastClose">&times;</span>
+    </div>
+
+</div>
+
+<!-- ─── SHEETJS (XLSX) ─── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+</script>
+
+<script>
+    (function() {
+        'use strict';
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  STATE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        const STORAGE_KEY = 'osint_data_manager';
+        const DOMAINS_KEY = 'osint_domains';
+        const CURRENT_DOMAIN_KEY = 'osint_current_domain';
+
+        let allData = {}; // { domainName: [records] }
+        let domains = [];
+        let currentDomain = '';
+        let allRecords = [];
+        let filteredRecords = [];
+        let currentPage = 1;
+        const PAGE_SIZE = 50;
+
+        let searchQuery = '';
+        let statusFilter = 'all';
+        let showPasswords = false;
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  PERSISTENCE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function loadFromStorage() {
+            try {
+                const storedDomains = localStorage.getItem(DOMAINS_KEY);
+                if (storedDomains) {
+                    domains = JSON.parse(storedDomains);
+                } else {
+                    domains = ['bumiarmada.com'];
+                }
+
+                const storedData = localStorage.getItem(STORAGE_KEY);
+                if (storedData) {
+                    allData = JSON.parse(storedData);
+                } else {
+                    allData = {};
+                }
+
+                const storedCurrent = localStorage.getItem(CURRENT_DOMAIN_KEY);
+                if (storedCurrent && domains.includes(storedCurrent)) {
+                    currentDomain = storedCurrent;
+                } else {
+                    currentDomain = domains[0] || 'default';
+                }
+
+                // Ensure each domain has an entry
+                for (const d of domains) {
+                    if (!allData[d]) {
+                        allData[d] = [];
+                    }
+                }
+
+            } catch (e) {
+                console.warn('Storage error:', e);
+                domains = ['bumiarmada.com'];
+                currentDomain = 'bumiarmada.com';
+                allData = { 'bumiarmada.com': [] };
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(DOMAINS_KEY, JSON.stringify(domains));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+                localStorage.setItem(CURRENT_DOMAIN_KEY, currentDomain);
+            } catch (e) {
+                console.warn('Save error:', e);
+            }
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  HELPERS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function generateId(record) {
+            return (record.URL + '|||' + record.USERNAME).toLowerCase().trim();
+        }
+
+        function parseDate(dateStr) {
+            if (!dateStr) return new Date(0);
+            const d = new Date(dateStr);
+            return isNaN(d.getTime()) ? new Date(0) : d;
+        }
+
+        function formatDate(d) {
+            if (!d) return '—';
+            try {
+                const dt = typeof d === 'string' ? new Date(d) : d;
+                if (isNaN(dt.getTime())) return String(d).slice(0, 16);
+                return dt.toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                });
+            } catch { return String(d); }
+        }
+
+        function isValidFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const allowedExts = ['xlsx', 'xls', 'csv'];
+            if (!allowedExts.includes(ext)) return false;
+
+            const mime = file.type;
+            const allowedMimes = [
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/vnd.ms-excel',
+                'text/csv',
+                'application/csv',
+                'application/x-csv',
+                'text/plain'
+            ];
+            if (mime && !allowedMimes.includes(mime)) {
+                if (ext === 'csv' && mime === 'text/plain') return true;
+                return false;
+            }
+            return true;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  CSV PARSER
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function parseCSV(text) {
+            const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (lines.length === 0) return [];
+
+            const firstLine = lines[0];
+            const commaCount = (firstLine.match(/,/g) || []).length;
+            const semicolonCount = (firstLine.match(/;/g) || []).length;
+            const delimiter = semicolonCount > commaCount ? ';' : ',';
+
+            const headers = parseCSVLine(firstLine, delimiter);
+            const normalizedHeaders = headers.map(h => h.trim().toLowerCase());
+
+            const urlIdx = normalizedHeaders.findIndex(h => ['url', 'website', 'link', 'domain'].includes(h));
+            const userIdx = normalizedHeaders.findIndex(h => ['username', 'user', 'email', 'login'].includes(h));
+            const passIdx = normalizedHeaders.findIndex(h => ['password', 'pass', 'pwd', 'key'].includes(h));
+            const dateIdx = normalizedHeaders.findIndex(h => ['added_at', 'date', 'timestamp', 'created_at'].includes(h));
+
+            const usePosition = urlIdx === -1 || userIdx === -1;
+
+            const records = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = parseCSVLine(lines[i], delimiter);
+                if (values.length === 0) continue;
+
+                let record;
+                if (usePosition) {
+                    record = {
+                        URL: (values[0] || '').trim(),
+                        USERNAME: (values[1] || '').trim(),
+                        PASSWORD: (values[2] || '').trim(),
+                        ADDED_AT: (values[3] || '').trim() || new Date().toISOString().replace('T', ' ').slice(0, 19)
+                    };
+                } else {
+                    record = {
+                        URL: (values[urlIdx] || '').trim(),
+                        USERNAME: (values[userIdx] || '').trim(),
+                        PASSWORD: (values[passIdx] || '').trim(),
+                        ADDED_AT: (values[dateIdx] || '').trim() || new Date().toISOString().replace('T', ' ').slice(0, 19)
+                    };
+                }
+
+                if (record.URL || record.USERNAME) {
+                    records.push(record);
+                }
+            }
+
+            return records;
+        }
+
+        function parseCSVLine(line, delimiter) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if ((char === delimiter || char === '\r') && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                    if (char === '\r') break;
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DEDUPLICATION & MERGE LOGIC
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function mergeRecords(existing, newRecords) {
+            const map = new Map();
+            for (const r of existing) {
+                const key = generateId(r);
+                map.set(key, { ...r });
+            }
+
+            let added = 0,
+                updated = 0,
+                skipped = 0;
+
+            for (const nr of newRecords) {
+                if (!nr.URL && !nr.USERNAME) continue;
+
+                const key = generateId(nr);
+                const existingRecord = map.get(key);
+
+                if (existingRecord) {
+                    const existingDate = parseDate(existingRecord.ADDED_AT);
+                    const newDate = parseDate(nr.ADDED_AT);
+                    if (newDate > existingDate) {
+                        map.set(key, { ...nr });
+                        updated++;
+                    } else {
+                        skipped++;
+                    }
+                } else {
+                    map.set(key, { ...nr });
+                    added++;
+                }
+            }
+
+            const merged = Array.from(map.values());
+            return { merged, stats: { added, updated, skipped } };
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DATA IMPORT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function importFromFileContent(content, fileName) {
+            const ext = fileName.split('.').pop().toLowerCase();
+
+            if (ext === 'csv') {
+                return parseCSV(content);
+            } else {
+                const workbook = XLSX.read(content, { type: 'array' });
+                const sheetName = workbook.SheetNames[0];
+                const sheet = workbook.Sheets[sheetName];
+                const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+                const records = json.map(row => {
+                    const keys = Object.keys(row);
+                    const findKey = (variants) => {
+                        for (const v of variants) {
+                            const found = keys.find(k => k.trim().toLowerCase() === v.toLowerCase());
+                            if (found) return found;
+                        }
+                        return null;
+                    };
+
+                    const urlKey = findKey(['URL', 'Url', 'url', 'Website', 'website']);
+                    const userKey = findKey(['USERNAME', 'Username', 'username', 'User', 'user', 'Email', 'email']);
+                    const passKey = findKey(['PASSWORD', 'Password', 'password', 'Pass', 'pass', 'Pwd', 'pwd']);
+                    const dateKey = findKey(['ADDED_AT', 'Added_At', 'added_at', 'Date', 'date', 'Timestamp',
+                        'timestamp'
+                    ]);
+
+                    return {
+                        URL: urlKey ? String(row[urlKey]).trim() : '',
+                        USERNAME: userKey ? String(row[userKey]).trim() : '',
+                        PASSWORD: passKey ? String(row[passKey]).trim() : '',
+                        ADDED_AT: dateKey ? String(row[dateKey]).trim() : new Date().toISOString().replace('T', ' ')
+                            .slice(0, 19),
+                    };
+                }).filter(r => r.URL || r.USERNAME);
+
+                return records;
+            }
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DOMAIN MANAGEMENT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function getCurrentData() {
+            return allData[currentDomain] || [];
+        }
+
+        function setCurrentData(data) {
+            allData[currentDomain] = data;
+            saveToStorage();
+        }
+
+        function switchDomain(domain) {
+            if (!domains.includes(domain)) {
+                showToast('Domain not found', 'error');
+                return;
+            }
+            currentDomain = domain;
+            allRecords = getCurrentData();
+            currentPage = 1;
+            searchQuery = '';
+            statusFilter = 'all';
+            document.getElementById('searchInput').value = '';
+            renderDomainSelector();
+            renderTable();
+            updateUploadLabel();
+            saveToStorage();
+        }
+
+        function addDomain(name) {
+            name = name.trim().toLowerCase();
+            if (!name) {
+                showToast('Please enter a domain name', 'warning');
+                return false;
+            }
+            if (domains.includes(name)) {
+                showToast('Domain already exists', 'warning');
+                return false;
+            }
+            domains.push(name);
+            allData[name] = [];
+            saveToStorage();
+            renderDomainSelector();
+            switchDomain(name);
+            showToast(`Domain "${name}" added successfully`, 'success');
+            return true;
+        }
+
+        function deleteDomain(domain) {
+            if (domains.length <= 1) {
+                showToast('Cannot delete the last domain', 'warning');
+                return false;
+            }
+            if (!confirm(`Delete domain "${domain}" and all its data? This cannot be undone.`)) {
+                return false;
+            }
+            domains = domains.filter(d => d !== domain);
+            delete allData[domain];
+            if (currentDomain === domain) {
+                switchDomain(domains[0]);
+            }
+            saveToStorage();
+            renderDomainSelector();
+            renderTable();
+            updateUploadLabel();
+            showToast(`Domain "${domain}" deleted`, 'warning');
+            return true;
+        }
+
+        function renameDomain(oldName, newName) {
+            newName = newName.trim().toLowerCase();
+            if (!newName) {
+                showToast('Please enter a new name', 'warning');
+                return false;
+            }
+            if (oldName === newName) {
+                showToast('Name is the same', 'warning');
+                return false;
+            }
+            if (domains.includes(newName)) {
+                showToast('Domain already exists', 'warning');
+                return false;
+            }
+            const idx = domains.indexOf(oldName);
+            if (idx === -1) {
+                showToast('Domain not found', 'error');
+                return false;
+            }
+            domains[idx] = newName;
+            allData[newName] = allData[oldName];
+            delete allData[oldName];
+            if (currentDomain === oldName) {
+                currentDomain = newName;
+            }
+            saveToStorage();
+            renderDomainSelector();
+            renderTable();
+            updateUploadLabel();
+            showToast(`Domain renamed to "${newName}"`, 'success');
+            return true;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  RENDER DOMAIN SELECTOR
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function renderDomainSelector() {
+            const select = document.getElementById('domainSelect');
+            select.innerHTML = '';
+            for (const d of domains) {
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = d;
+                if (d === currentDomain) opt.selected = true;
+                select.appendChild(opt);
+            }
+            document.getElementById('domainStatus').textContent = `📌 ${currentDomain}`;
+            updateUploadLabel();
+        }
+
+        function updateUploadLabel() {
+            document.getElementById('uploadDomainLabel').textContent = currentDomain;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  RENDER TABLE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function getStatus(record, allRecords) {
+            const key = generateId(record);
+            const count = allRecords.filter(r => generateId(r) === key).length;
+            if (count > 1) return 'duplicate';
+            return record._status || 'existing';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+
+            let filtered = [...allRecords];
+            if (searchQuery.trim()) {
+                const q = searchQuery.trim().toLowerCase();
+                filtered = filtered.filter(r =>
+                    (r.URL || '').toLowerCase().includes(q) ||
+                    (r.USERNAME || '').toLowerCase().includes(q) ||
+                    (r.PASSWORD || '').toLowerCase().includes(q)
+                );
+            }
+
+            if (statusFilter === 'new') {
+                filtered = filtered.filter(r => r._status === 'new');
+            } else if (statusFilter === 'duplicate') {
+                const keyCount = new Map();
+                for (const r of allRecords) {
+                    const k = generateId(r);
+                    keyCount.set(k, (keyCount.get(k) || 0) + 1);
+                }
+                const dupKeys = new Set();
+                for (const [k, c] of keyCount) {
+                    if (c > 1) dupKeys.add(k);
+                }
+                filtered = filtered.filter(r => dupKeys.has(generateId(r)));
+            }
+
+            filteredRecords = filtered;
+
+            const total = filteredRecords.length;
+            const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const end = Math.min(start + PAGE_SIZE, total);
+            const pageItems = filteredRecords.slice(start, end);
+
+            document.getElementById('pageStart').textContent = total === 0 ? 0 : start + 1;
+            document.getElementById('pageEnd').textContent = end;
+            document.getElementById('totalRecords').textContent = total;
+
+            if (pageItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="6">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <h4>No records found</h4>
+                            <p>Upload a file to get started, or adjust your filters.</p>
+                        </div>
+                    </td></tr>
+                `;
+            } else {
+                let html = '';
+                for (let i = 0; i < pageItems.length; i++) {
+                    const r = pageItems[i];
+                    const idx = start + i + 1;
+                    const status = getStatus(r, allRecords);
+                    const isNew = r._status === 'new';
+                    const isDup = status === 'duplicate';
+                    const rowClass = isNew ? 'row-new' : (isDup ? 'row-duplicate' : 'row-existing');
+                    const badgeClass = isNew ? 'new' : (isDup ? 'duplicate' : 'existing');
+                    const badgeLabel = isNew ? 'New' : (isDup ? 'Duplicate' : 'Existing');
+
+                    const passDisplay = showPasswords ? r.PASSWORD : '••••••••';
+                    const passClass = showPasswords ? 'cell-password revealed' : 'cell-password';
+
+                    html += `
+                        <tr class="${rowClass}">
+                            <td class="cell-index">${idx}</td>
+                            <td><span class="cell-url" title="${r.URL || ''}">${r.URL || '—'}</span></td>
+                            <td><span class="cell-username" title="${r.USERNAME || ''}">${r.USERNAME || '—'}</span></td>
+                            <td><span class="${passClass}" title="${r.PASSWORD || ''}">${passDisplay || '—'}</span></td>
+                            <td class="cell-date">${formatDate(r.ADDED_AT)}</td>
+                            <td><span class="badge-status ${badgeClass}">${badgeLabel}</span></td>
+                        </tr>
+                    `;
+                }
+                tbody.innerHTML = html;
+            }
+
+            renderPagination(totalPages);
+            updateStats();
+        }
+
+        function renderPagination(totalPages) {
+            const container = document.getElementById('paginationControls');
+            container.innerHTML = '';
+
+            const prevBtn = document.createElement('button');
+            prevBtn.disabled = currentPage <= 1;
+            prevBtn.dataset.page = 'prev';
+            prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+            prevBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+            container.appendChild(prevBtn);
+
+            const maxVisible = 7;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+            if (endPage - startPage < maxVisible - 1) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+
+            if (startPage > 1) {
+                const btn = createPageButton(1);
+                container.appendChild(btn);
+                if (startPage > 2) {
+                    const ellipsis = document.createElement('button');
+                    ellipsis.disabled = true;
+                    ellipsis.textContent = '…';
+                    container.appendChild(ellipsis);
+                }
+            }
+
+            for (let p = startPage; p <= endPage; p++) {
+                const btn = createPageButton(p);
+                if (p === currentPage) btn.classList.add('active');
+                container.appendChild(btn);
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    const ellipsis = document.createElement('button');
+                    ellipsis.disabled = true;
+                    ellipsis.textContent = '…';
+                    container.appendChild(ellipsis);
+                }
+                const btn = createPageButton(totalPages);
+                container.appendChild(btn);
+            }
+
+            const nextBtn = document.createElement('button');
+            nextBtn.disabled = currentPage >= totalPages;
+            nextBtn.dataset.page = 'next';
+            nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+            nextBtn.addEventListener('click', () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+            container.appendChild(nextBtn);
+        }
+
+        function createPageButton(pageNum) {
+            const btn = document.createElement('button');
+            btn.textContent = pageNum;
+            btn.dataset.page = pageNum;
+            btn.addEventListener('click', () => {
+                currentPage = pageNum;
+                renderTable();
+            });
+            return btn;
+        }
+
+        function updateStats() {
+            document.getElementById('totalCount').textContent = allRecords.length;
+            document.getElementById('statTotal').textContent = allRecords.length;
+
+            const uniqueUrls = new Set(allRecords.map(r => r.URL).filter(Boolean));
+            document.getElementById('statUrls').textContent = uniqueUrls.size;
+
+            const uniqueUsers = new Set(allRecords.map(r => r.USERNAME).filter(Boolean));
+            document.getElementById('statUsers').textContent = uniqueUsers.size;
+
+            let latest = null;
+            for (const r of allRecords) {
+                const d = parseDate(r.ADDED_AT);
+                if (d.getTime() > 0 && (!latest || d > latest)) latest = d;
+            }
+            document.getElementById('statLatest').textContent = latest ? formatDate(latest) : '—';
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  EXPORT CSV
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function exportCSV() {
+            if (allRecords.length === 0) {
+                showToast('No data to export', 'warning');
+                return;
+            }
+            const header = ['URL', 'USERNAME', 'PASSWORD', 'ADDED_AT'];
+            const rows = allRecords.map(r => [r.URL, r.USERNAME, r.PASSWORD, r.ADDED_AT]);
+            const csv = [header.join(','), ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(
+                ','))].join('\n');
+
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download =
+                `osint_${currentDomain}_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            showToast('Export successful', 'success');
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  TOAST SYSTEM
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        let toastTimer = null;
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            toast.className = 'toast show ' + type;
+            icon.className = type === 'success' ? 'fas fa-check-circle' :
+                type === 'error' ? 'fas fa-exclamation-circle' :
+                'fas fa-exclamation-triangle';
+            msg.textContent = message;
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 5000);
+        }
+
+        document.getElementById('toastClose').addEventListener('click', () => {
+            document.getElementById('toast').classList.remove('show');
+            clearTimeout(toastTimer);
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  SEED: Initial Data
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function seedInitialData() {
+            const sampleData = [
+                { URL: 'https://webapp.bumiarmada.com', USERNAME: '_.sap', PASSWORD: 'KGQELj+XNyrMnLPjtltfMLffP3iClhvhjHmtXmaT',
+                    ADDED_AT: '2026-07-30 04:16:59' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: '_.sap', PASSWORD: '123456789',
+                    ADDED_AT: '2026-07-30 04:16:59' },
+                { URL: 'https://webapp-dr.bumiarmada.com/vpn/index.html', USERNAME: '_.sap',
+                    PASSWORD: '~z*Mc6`Q5FTx', ADDED_AT: '2026-07-30 04:00:18' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: '_.sap',
+                    PASSWORD: '~z*Mc6`Q5FTx', ADDED_AT: '2026-07-30 03:55:29' },
+                { URL: 'https://adfs.bumiarmada.com/adfs/ls', USERNAME: 'jose.rocha@bumiarmada.com',
+                    PASSWORD: 'Berlucio77', ADDED_AT: '2026-07-25 01:09:21' },
+                { URL: 'https://webapp.bumiarmada.com', USERNAME: '_support.sap',
+                    PASSWORD: 'KGQELj+XNyrMnLPjtltfMLffP3iClhvhjHmtXmaT', ADDED_AT: '2026-07-24 23:24:09' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: '_support.sap', PASSWORD: '123456789',
+                    ADDED_AT: '2026-07-24 23:24:09' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: 'nizar.f', PASSWORD: '4rfv#EDC',
+                    ADDED_AT: '2026-07-24 23:24:09' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: '_aisyah', PASSWORD: 'Wrxsti476',
+                    ADDED_AT: '2026-07-24 23:24:09' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: 'v.eoa.azra', PASSWORD: 'ZAQ!xsw2',
+                    ADDED_AT: '2026-07-24 23:24:09' },
+                { URL: 'https://hris.bumiarmada.com/hrmsnet', USERNAME: 'shellyangon@gmail.comtejn',
+                    PASSWORD: '1etof@c50pcm2n', ADDED_AT: '2026-07-23 10:55:33' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: '_aisyah', PASSWORD: 'Bumi@2020',
+                    ADDED_AT: '2026-07-22 10:13:52' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: 'v.eoa.azra', PASSWORD: 'Pencil@1',
+                    ADDED_AT: '2026-07-22 10:13:40' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: 'nizar.f', PASSWORD: 'bab@202010',
+                    ADDED_AT: '2026-07-22 10:12:19' },
+                { URL: 'https://webapp.bumiarmada.com:password', USERNAME: '~z*Mc6`Q5FTx',
+                    PASSWORD: '~z*Mc6`Q5FTx', ADDED_AT: '2026-07-22 10:11:44' },
+                { URL: 'https://webapp-dr.bumiarmada.com/vpn/index.html', USERNAME: '_aisyah', PASSWORD: 'Bumi@2020',
+                    ADDED_AT: '2026-07-22 10:11:23' },
+                { URL: 'https://webapp-dr.bumiarmada.com/vpn/index.html', USERNAME: '_support.sap',
+                    PASSWORD: '~z*Mc6`Q5FTx', ADDED_AT: '2026-07-22 10:10:40' },
+                { URL: 'https://webapp.bumiarmada.com/vpn/index.html', USERNAME: '_support.sap',
+                    PASSWORD: '~z*Mc6`Q5FTx', ADDED_AT: '2026-07-22 10:09:31' },
+                { URL: 'http://adfs.bumiarmada.com', USERNAME: 'moha7391', PASSWORD: 'Anak',
+                    ADDED_AT: '2026-07-18 12:19:20' },
+                { URL: 'http://adfs.bumiarmada.com', USERNAME: 'moha8898', PASSWORD: 'Anak',
+                    ADDED_AT: '2026-07-13 12:16:25' },
+                { URL: 'http://adfs.bumiarmada.com', USERNAME: 'lisman.m', PASSWORD: '322113',
+                    ADDED_AT: '2026-06-30 21:19:20' },
+                { URL: 'http://ftp.bumiarmada.com', USERNAME: 'wjthong@outlook.com',
+                    PASSWORD: '+lK%`&5M^K4iPs$', ADDED_AT: '2026-06-25 07:04:13' },
+                { URL: 'http://hris.bumiarmada.com', USERNAME: 'lisman.m', PASSWORD: '322113',
+                    ADDED_AT: '2026-06-21 04:13:31' },
+                { URL: 'https://adfs.bumiarmada.com', USERNAME: 'moha7391@bumiarmada.com', PASSWORD: 'Anak',
+                    ADDED_AT: '2026-06-17 16:11:09' },
+                { URL: 'http://webapp.bumiarmada.com', USERNAME: 'lisman.m', PASSWORD: '322113',
+                    ADDED_AT: '2026-06-17 11:45:43' },
+                { URL: 'http://webapp.bumiarmada.com/vpn/index.html', USERNAME: '0013829174', PASSWORD: 'Pekaka@3',
+                    ADDED_AT: '2026-06-17 11:41:25' },
+                { URL: 'https://adfs.bumiarmada.com/adfs/ls', USERNAME: 'jose.rocha@bumiarmada.com',
+                    PASSWORD: '@1978fpso21', ADDED_AT: '2026-06-08 00:42:19' }
+            ];
+
+            if (!allData['bumiarmada.com'] || allData['bumiarmada.com'].length === 0) {
+                allData['bumiarmada.com'] = sampleData.map(r => ({ ...r, _status: 'existing' }));
+            }
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  FILE UPLOAD HANDLING
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        let pendingFile = null;
+        let pendingFileContent = null;
+
+        const fileInput = document.getElementById('fileInput');
+        const uploadZone = document.getElementById('uploadZone');
+        const browseLink = document.getElementById('browseLink');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const uploadBtn = document.getElementById('uploadBtn');
+
+        browseLink.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('click', (e) => {
+            if (e.target === uploadZone || e.target.closest('.upload-zone')) {
+                fileInput.click();
+            }
+        });
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!isValidFile(file)) {
+                showToast('Invalid file. Please upload .xlsx, .xls, or .csv files only.', 'error');
+                fileInput.value = '';
+                pendingFile = null;
+                pendingFileContent = null;
+                fileNameDisplay.innerHTML = '<i class="fas fa-file"></i> No file selected';
+                uploadBtn.disabled = true;
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('File too large. Maximum 10MB allowed.', 'error');
+                fileInput.value = '';
+                pendingFile = null;
+                pendingFileContent = null;
+                fileNameDisplay.innerHTML = '<i class="fas fa-file"></i> No file selected';
+                uploadBtn.disabled = true;
+                return;
+            }
+
+            const reader = new FileReader();
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            if (ext === 'csv') {
+                reader.onload = (e) => {
+                    pendingFileContent = e.target.result;
+                    pendingFile = file;
+                    fileNameDisplay.innerHTML =
+                        `<i class="fas fa-file-csv" style="color:#27ae60;"></i> ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+                    uploadBtn.disabled = false;
+                    showToast(`CSV file "${file.name}" ready for upload`, 'success');
+                };
+                reader.readAsText(file);
+            } else {
+                reader.onload = (e) => {
+                    pendingFileContent = new Uint8Array(e.target.result);
+                    pendingFile = file;
+                    fileNameDisplay.innerHTML =
+                        `<i class="fas fa-file-excel" style="color:#27ae60;"></i> ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+                    uploadBtn.disabled = false;
+                    showToast(`Excel file "${file.name}" ready for upload`, 'success');
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            reader.onerror = () => {
+                showToast('Error reading file.', 'error');
+            };
+        }
+
+        uploadBtn.addEventListener('click', () => {
+            if (!pendingFile || pendingFileContent === null) return;
+
+            try {
+                const records = importFromFileContent(pendingFileContent, pendingFile.name);
+
+                if (records.length === 0) {
+                    showToast('No valid records found in the file.', 'warning');
+                    return;
+                }
+
+                const currentData = getCurrentData();
+                const { merged, stats } = mergeRecords(currentData, records);
+
+                const oldKeys = new Set(currentData.map(r => generateId(r)));
+                const mergedWithStatus = merged.map(r => {
+                    const key = generateId(r);
+                    if (!oldKeys.has(key)) {
+                        return { ...r, _status: 'new' };
+                    }
+                    const oldRecord = currentData.find(o => generateId(o) === key);
+                    if (oldRecord && (oldRecord.PASSWORD !== r.PASSWORD || oldRecord.ADDED_AT !== r
+                        .ADDED_AT)) {
+                        return { ...r, _status: 'new' };
+                    }
+                    return { ...r, _status: 'existing' };
+                });
+
+                setCurrentData(mergedWithStatus);
+                allRecords = mergedWithStatus;
+                currentPage = 1;
+                renderTable();
+
+                const msg =
+                    `Merge complete: ${stats.added} new, ${stats.updated} updated, ${stats.skipped} duplicates skipped. Total: ${allRecords.length}`;
+                showToast(msg, 'success');
+
+                pendingFile = null;
+                pendingFileContent = null;
+                fileInput.value = '';
+                fileNameDisplay.innerHTML = '<i class="fas fa-file"></i> No file selected';
+                uploadBtn.disabled = true;
+
+            } catch (err) {
+                console.error(err);
+                showToast('Error processing file: ' + err.message, 'error');
+            }
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DOMAIN EVENTS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.getElementById('domainSelect').addEventListener('change', (e) => {
+            switchDomain(e.target.value);
+        });
+
+        // Add Domain
+        document.getElementById('addDomainBtn').addEventListener('click', () => {
+            document.getElementById('addDomainModal').classList.add('show');
+            document.getElementById('newDomainName').value = '';
+            document.getElementById('newDomainName').focus();
+        });
+
+        document.getElementById('cancelAddDomain').addEventListener('click', () => {
+            document.getElementById('addDomainModal').classList.remove('show');
+        });
+
+        document.getElementById('confirmAddDomain').addEventListener('click', () => {
+            const name = document.getElementById('newDomainName').value;
+            if (addDomain(name)) {
+                document.getElementById('addDomainModal').classList.remove('show');
+            }
+        });
+
+        document.getElementById('newDomainName').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('confirmAddDomain').click();
+            }
+            if (e.key === 'Escape') {
+                document.getElementById('cancelAddDomain').click();
+            }
+        });
+
+        // Delete Domain
+        document.getElementById('deleteDomainBtn').addEventListener('click', () => {
+            deleteDomain(currentDomain);
+        });
+
+        // Rename Domain
+        document.getElementById('renameDomainBtn').addEventListener('click', () => {
+            document.getElementById('renameDomainModal').classList.add('show');
+            document.getElementById('renameDomainName').value = currentDomain;
+            document.getElementById('renameDomainName').select();
+        });
+
+        document.getElementById('cancelRenameDomain').addEventListener('click', () => {
+            document.getElementById('renameDomainModal').classList.remove('show');
+        });
+
+        document.getElementById('confirmRenameDomain').addEventListener('click', () => {
+            const newName = document.getElementById('renameDomainName').value;
+            if (renameDomain(currentDomain, newName)) {
+                document.getElementById('renameDomainModal').classList.remove('show');
+            }
+        });
+
+        document.getElementById('renameDomainName').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('confirmRenameDomain').click();
+            }
+            if (e.key === 'Escape') {
+                document.getElementById('cancelRenameDomain').click();
+            }
+        });
+
+        // Click outside modal to close
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  CLEAR DATA
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.getElementById('clearDataBtn').addEventListener('click', () => {
+            if (allRecords.length === 0) {
+                showToast('No data to clear in this domain.', 'warning');
+                return;
+            }
+            if (confirm(`Clear all data for domain "${currentDomain}"? This cannot be undone.`)) {
+                setCurrentData([]);
+                allRecords = [];
+                currentPage = 1;
+                renderTable();
+                showToast(`All data cleared for "${currentDomain}"`, 'warning');
+            }
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  EXPORT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  SEARCH
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            currentPage = 1;
+            renderTable();
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  FILTER BUTTONS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.getElementById('showAllBtn').addEventListener('click', () => {
+            statusFilter = 'all';
+            currentPage = 1;
+            renderTable();
+        });
+
+        document.getElementById('showNewBtn').addEventListener('click', () => {
+            statusFilter = 'new';
+            currentPage = 1;
+            renderTable();
+        });
+
+        document.getElementById('showDuplicateBtn').addEventListener('click', () => {
+            statusFilter = 'duplicate';
+            currentPage = 1;
+            renderTable();
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  TOGGLE PASSWORDS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        document.getElementById('togglePasswords').addEventListener('click', () => {
+            showPasswords = !showPasswords;
+            renderTable();
+            document.getElementById('togglePasswords').innerHTML =
+                `<i class="fas fa-${showPasswords ? 'eye-slash' : 'eye'}"></i> ${showPasswords ? 'Hide' : 'Show'} Passwords`;
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  SORT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        let sortField = null;
+        let sortAsc = true;
+
+        document.querySelectorAll('.sort-icon').forEach(el => {
+            el.addEventListener('click', () => {
+                const field = el.dataset.sort;
+                if (sortField === field) {
+                    sortAsc = !sortAsc;
+                } else {
+                    sortField = field;
+                    sortAsc = true;
+                }
+                document.querySelectorAll('.sort-icon').forEach(s => s.classList.remove('active'));
+                el.classList.add('active');
+
+                const fieldMap = { url: 'URL', username: 'USERNAME', password: 'PASSWORD', added: 'ADDED_AT' };
+                const key = fieldMap[field];
+                allRecords.sort((a, b) => {
+                    const va = (a[key] || '').toLowerCase();
+                    const vb = (b[key] || '').toLowerCase();
+                    if (field === 'added') {
+                        return sortAsc ? parseDate(a[key]) - parseDate(b[key]) : parseDate(b[key]) - parseDate(a[
+                        key]);
+                    }
+                    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+                });
+                // Save sorted data
+                setCurrentData(allRecords);
+                currentPage = 1;
+                renderTable();
+            });
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  INIT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function init() {
+            loadFromStorage();
+            seedInitialData();
+            saveToStorage();
+            allRecords = getCurrentData();
+            renderDomainSelector();
+            renderTable();
+            updateUploadLabel();
+            showToast(`Loaded ${allRecords.length} records for "${currentDomain}"`, 'success');
+        }
+
+        init();
+
+        window.__osint = {
+            allData,
+            domains,
+            currentDomain,
+            allRecords,
+            filteredRecords,
+            addDomain,
+            deleteDomain,
+            renameDomain,
+            switchDomain,
+            mergeRecords,
+            importFromFileContent,
+            parseCSV,
+            exportCSV
+        };
+
+    })();
+</script>
+
+</body>
+</html>
